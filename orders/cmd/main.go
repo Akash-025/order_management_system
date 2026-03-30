@@ -6,25 +6,29 @@ import (
 	"net/http"
 
 	pb "github.com/Akash-025/order_management_system/common/proto/gen"
-	"github.com/Akash-025/order_management_system/orders/utils"
+	"github.com/Akash-025/order_management_system/gateway/config"
+	"github.com/Akash-025/order_management_system/orders/internal/handler"
+	"github.com/Akash-025/order_management_system/orders/internal/repository"
+	"github.com/Akash-025/order_management_system/orders/internal/service"
+	"github.com/Akash-025/order_management_system/orders/pkg/utils"
 	"google.golang.org/grpc"
 )
 
 func main() {
 
-	cnf := GetConfig()
-	str := NewStore()
+	cnf := config.GetConfig()
+	str := repository.NewStore()
 
 	grpc_listener, err := utils.GetgprcServerConnection(cnf.Port)
 	if err != nil {
 		log.Fatal("GRPC Connection error")
 	}
 
-	g_server := NewGRPCServer()
+	g_server := handler.NewGRPCServer()
 	grpc_server := grpc.NewServer()
 	pb.RegisterOrdersServer(grpc_server, &g_server)
 
-	_ = NewService(str, g_server)
+	_ = service.NewService(str, g_server)
 	//svc.CreateOrder(context.Background())
 
 	fmt.Println("GRPC is listening on port:", cnf.Port)
