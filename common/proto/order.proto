@@ -1,0 +1,17 @@
+syntax = "proto3";
+package orders;
+
+option go_package = "proto/gen;orders";
+
+service Orders {
+    rpc CreateOrder(OrderReq) returns (OrderRes);
+}
+
+message OrderReq {
+    int32 order_id = 1;
+}
+
+message OrderRes {
+    int32 order_id  = 1;
+}
+
