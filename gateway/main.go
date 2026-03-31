@@ -1,9 +1,10 @@
 package main
 
-import "github.com/Akash-025/order_management_system/gateway/command"
+import (
+	"github.com/Akash-025/order_management_system/gateway/cmd"
+)
 
 func main() {
 
-	command.Serve()
-
+	cmd.Serve()
 }

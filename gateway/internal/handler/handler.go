@@ -1,8 +1,7 @@
-package api
+package handler
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 
@@ -20,21 +19,15 @@ func NewHandler(g pb.OrdersClient) *handler {
 }
 
 func (h *handler) CreateOrder(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("Hello from Create order handler."))
-	// var orderId int32
-	// err := json.NewDecoder(r.Body).Decode(&orderId)
-	// if err != nil {
-	// 	log.Fatal("Decoding error for order id")
-	// }
 	res, err := h.grpc_client.CreateOrder(r.Context(), &pb.OrderReq{OrderId: 1234})
-	fmt.Println("RES:", res)
 	if err != nil {
-		log.Fatal("grpc error:", err)
+		http.Error(w, "gRPC error", http.StatusInternalServerError)
+		log.Println("grpc error:", err)
+		return
 	}
-	
-	w.Write([]byte("Response from grpc server(create order):"))
+
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(res)
-	log.Fatal("After grpc call")
 }
 
 func (h *handler) RegisterRoute(mux *http.ServeMux) {
