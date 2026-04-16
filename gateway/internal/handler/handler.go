@@ -19,7 +19,14 @@ func NewHandler(g pb.OrdersClient) *handler {
 }
 
 func (h *handler) CreateOrder(w http.ResponseWriter, r *http.Request) {
-	res, err := h.grpc_client.CreateOrder(r.Context(), &pb.OrderReq{OrderId: 1234})
+	//var req pb.OrderReq
+	var req pb.OrderReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	log.Println("order id:", req.OrderId)
+	res, err := h.grpc_client.CreateOrder(r.Context(), &pb.OrderReq{
+		OrderId: req.OrderId,
+		Items: req.Items,
+	})
 	if err != nil {
 		http.Error(w, "gRPC error", http.StatusInternalServerError)
 		log.Println("grpc error:", err)
