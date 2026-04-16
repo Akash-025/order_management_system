@@ -1,12 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"net/http"
 
 	pb "github.com/Akash-025/order_management_system/common/proto/gen"
-	"github.com/Akash-025/order_management_system/gateway/config"
+	"github.com/Akash-025/order_management_system/orders/config"
+	"github.com/Akash-025/order_management_system/orders/internal/event"
 	"github.com/Akash-025/order_management_system/orders/internal/handler"
 	"github.com/Akash-025/order_management_system/orders/internal/repository"
 	"github.com/Akash-025/order_management_system/orders/internal/service"
@@ -17,32 +16,37 @@ import (
 func main() {
 
 	cnf := config.GetConfig()
-	str := repository.NewStore()
 
 	grpc_listener, err := utils.GetgprcServerConnection(cnf.Port)
 	if err != nil {
-		log.Fatal("GRPC Connection error")
+		log.Fatal("Failed to listen:", err)
 	}
 
-	g_server := handler.NewGRPCServer()
-	grpc_server := grpc.NewServer()
-	pb.RegisterOrdersServer(grpc_server, &g_server)
+	// 1. Init repository
+	store := repository.NewStore()
+	
+    // RabbitMQ setup
+	ch := event.NewRabbitMQConnection("amqp://guest:guest@localhost:5672/")
+	defer ch.Close()
 
-	_ = service.NewService(str, g_server)
-	//svc.CreateOrder(context.Background())
+	publisher := event.NewPublisher(ch)
 
-	fmt.Println("GRPC is listening on port:", cnf.Port)
-	err = grpc_server.Serve(*grpc_listener)
-	if err != nil {
-		log.Fatal("GRPC Listening error")
+	// 2. Init service
+	svc := service.NewService(store, publisher)
+
+	// 3. Init handler (inject service)
+	grpcHandler := handler.NewGRPCServer(svc)
+
+	// 4. Create gRPC server
+	grpcServer := grpc.NewServer()
+
+	// 5. Register service
+	pb.RegisterOrdersServer(grpcServer, grpcHandler)
+
+	log.Println("Order Service running on port ", cnf.Port)
+
+	// 7. Serve
+	if err := grpcServer.Serve(*grpc_listener); err != nil {
+		log.Fatal("Failed to serve:", err)
 	}
-
-	mux := http.NewServeMux()
-
-	fmt.Println("Server is running on port", cnf.Port)
-	err = http.ListenAndServe(cnf.Port, mux)
-	if err != nil {
-		log.Fatal("Server starting error.")
-	}
-
 }

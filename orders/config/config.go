@@ -20,7 +20,7 @@ func loadConfig() {
 	if err != nil {
 		log.Fatal("Error to load env.")
 	}
-	addr := os.Getenv("ADDR")
+	addr := os.Getenv("PORT")
 	port := os.Getenv("GRPC_PORT")
 
 	conf = &Config{

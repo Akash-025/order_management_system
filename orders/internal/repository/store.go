@@ -13,3 +13,8 @@ func NewStore() *store {
 func (s *store) Create(context context.Context) error{
 	return nil
 }
+
+// func (r *store) Create(orderID int32) error {
+// 	// insert into DB
+// 	return nil
+// }
